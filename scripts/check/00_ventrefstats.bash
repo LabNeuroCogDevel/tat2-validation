@@ -14,19 +14,22 @@ mkstats_cmd(){
 
 for atlas in\
    '../../atlases/ref/ventricles_res-func.nii.gz'\
+   '../../atlases/atlas-VentCCCaudPutPalAcc_res-func.nii.gz' \
    "../../atlases/ref/CerebrA_res-func.nii.gz<$crbrvent_csv>"; do
   case "$atlas" in 
-     *ventricles*) prefix=vent;     roi_idxes=(1);;
-     *CerebrA*)    prefix=eachvent; roi_idxes=("${crbrvent[@]}");;
+     *ventricles*) prefix=vent;;
+     *CerebrA*)    prefix=eachvent;;
+     *atlas-VentCCCaud*) prefix=atlas;;
      *) echo "ERROR: unknown atlas '$atlas'"; continue;;
   esac
 
+  mapfile -t roi_idxes < <(maskvolume "$atlas"|sed '1d;s/\t.*//')
   mapfile -d' ' -t stats < <(for i in "${roi_idxes[@]}"; do mkstats_cmd "$i"; done)
   rawstats_out="../check/${prefix}_roistats.tsv"
   summary_out="../check/${prefix}_summary.tsv"
 
-  echo -e "$(date) generating stats of '$atlas' for ${#FILES[@]} 4D images into $summary_out"
-  [ -r "$summary_out" ] && echo "# already have $summary_out; rm to redo" && continue
+  echo -e "$(date) generating stats of '$atlas' for ${#FILES[@]} 4D images into $summary_out, ${#roi_idxes[@]} rois"
+  [ -s "$summary_out" ] && echo "# already have $summary_out; rm to redo" && continue
   [ -n "${DRYRUN:-}" ] && echo "# dryrun, not running" && continue
 
   # shellcheck disable=SC2068 # want $stats to be split
