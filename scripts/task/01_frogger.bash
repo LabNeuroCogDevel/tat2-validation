@@ -31,7 +31,7 @@ for sesdir in "${SESDIRS[@]}"; do
    #              otherwise we skip b/c too many infiles
    mapfile -t infiles < \
       <(find "$sesdir" -maxdepth 3 \
-        -iname 'w*ktm_func*.nii.gz'  \
+        -iname 'w*dktm_func*.nii.gz'  \
         -not -iname '*mask*' -not -name '*tmean*' -not -iname '*.18_09c.nii.gz' )
 
    [[ ${#infiles[@]} -le 1 || ${#infiles[@]} -gt 6 ]] &&
