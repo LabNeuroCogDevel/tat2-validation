@@ -28,11 +28,12 @@ for run in rac1 rac2 dtbz; do
      [ -z "$ld8" ] && echo "no id in '$input_bold'" && continue
 
      # ../02_maskave.bash looks in '../output/1*_2*/pet*/'
-     outdir=../output/$ld8/pet$run
+     outdir=../../output/$ld8/pet${run/rac/} # 20251020 - update output to not have rac after already run for all
      mkdir -p "$outdir"
 
      name="$(_name ref)$(_name timeopt)$(_name volopt)$(_name censor)$(_name calc)$(_name scale)"
      output=$outdir/${name}_tat2.nii.gz
+     [ -r "$output" ] && echo "# have $output" && continue
 
      tic=$(date +%s)
      mk_censor_find_fd "$(dirname "$input_bold")/${censor/* /}"
@@ -44,6 +45,5 @@ for run in rac1 rac2 dtbz; do
      
      toc=$(date +%s)
      echo "# [$(date +%F\ %H:%M.%S)] FINISH:$i; $((toc-tic)) secs; $ld8 $name"
-     break
    done
 done

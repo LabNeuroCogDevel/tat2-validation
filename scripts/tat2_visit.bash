@@ -105,7 +105,7 @@ if [ -z "${COMBO_NAME_ONLY:-}" ] ; then
   # can make censor file if needed
   # NB alos update 'censor' in for loop if chaning FD_THRESH
   censor_fd=$(dirname "$fd_file")/censor_fd-$FD_THRESH.1D
-  [ ! -r "$censor_fd" ] && warn "making $censor_fd" && mk_censor "$fd_file" $FD_THRESH > "$censor_fd"
+  [ ! -r "$censor_fd" ] && warn "making $censor_fd" && mk_censor "$fd_file" $FD_THRESH | drytee "$censor_fd"
 fi
 
 i=0
