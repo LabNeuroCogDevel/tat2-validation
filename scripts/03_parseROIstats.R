@@ -1,4 +1,10 @@
 #!/usr/bin/env Rscript
+# combine ../stats/atlas-roistats.tsv and ../stats/run_info.tsv
+# into ../stats/CaudPutPalAccVentCC.csv
+# output of ./02_maskave.bash
+# like
+#   id,run,fname,roinum,label,NZMean,NZcount,NZSigma,volume_norm_3dROIstats,time_norm_3dcalc,nvox,.concat_nvol,nvolx_nocen,expr
+#   10195_20160317,pet1,_ref-CC_time-mean_vol-mean_censor-fd0.3_calc-default_scale-1000nvox_tat2,17,Right Putamen,0.883459,514,0.078938,nzmean,nzmean,1097,244,320,(x/m)*1000/1097
 
 ## load packages. install first if missing
 if(!'pacman' %in% installed.packages()) install.packages('pacman')
@@ -13,6 +19,7 @@ suppressPackageStartupMessages({
 roistats <- read_tsv('../stats/atlas-roistats.tsv', show_col_types = FALSE)
 roistats_long <- roistats |>
   select(-matches('^\\.')) |> # remove ...1 and ...2 (sub brik weirdness from 3dROIStats)
+  rename_with(\(x) gsub(' ','',x)) |> # 20261221 - added NZMed. 3dROIStats (afni bug?) adds a space to the end
   filter(!grepl('inv.bak|^name$',name)) |> # remove accidental nested back dir, remove redundant header
                                            # (too many files, multile ROIStats via xargs)
   pivot_longer(cols=matches('_\\d+$'), names_to="measure") |>

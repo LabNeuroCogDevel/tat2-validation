@@ -48,7 +48,7 @@ mkdir -p ../stats
 # 3dmaskave_grp has nice output, but this is faster
 
 find ../output/1*_2*/pet*/ -maxdepth 1 -iname '*_tat2.nii.gz' | xargs \
- 3dROIstats -nzvoxels -nzmean -nomeanout -nzsigma -mask "$roi_atlas" -1DRformat  > ../stats/atlas-roistats.tsv
+ 3dROIstats -nzvoxels -nzmean -nzmedian -nomeanout -nzsigma -mask "$roi_atlas" -1DRformat  > ../stats/atlas-roistats.tsv
 
 echo "# json info $(date)"
 echo -e 'filename\tvolume_norm_3dROIstats\ttime_norm_3dcalc\tnvox\t.concat_nvol\tnvolx_nocen\texpr' > ../stats/run_info.tsv
