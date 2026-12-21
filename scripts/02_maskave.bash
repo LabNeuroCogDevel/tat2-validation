@@ -45,10 +45,27 @@ mkdir -p ../stats
 #     "${mask_args[@]}" \
 #     -csv ../stats/CaudPutPalAcc.csv
 
-# 3dmaskave_grp has nice output, but this is faster
+xargs_roistats() { 
+ # xargs with file redirect b/c arglist might be too long for single command line
+ # NB. if that's the case multiple calls to 3dROIstats will yield 1 file with header repeated!
+ # dup headers handled by 03_parseROIstats.R
+ time xargs 3dROIstats \
+    -nzvoxels -nzmean -nzmedian -nomeanout -nzsigma -1DRformat \
+    -mask "${1:?atlas file}" \
+    < ../stats/.file_list.txt 
+ } 
 
-find ../output/1*_2*/pet*/ -maxdepth 1 -iname '*_tat2.nii.gz' | xargs \
- 3dROIstats -nzvoxels -nzmean -nzmedian -nomeanout -nzsigma -mask "$roi_atlas" -1DRformat  > ../stats/atlas-roistats.tsv
+
+# 3dmaskave_grp has nice output, but this is faster
+find ../output/1*_2*/pet*/ -maxdepth 1 -iname '*_tat2.nii.gz' > ../stats/.file_list.txt
+test -r ../stats/atlas-roistats.tsv || xargs_roistats "$roi_atlas" > ../stats/atlas-roistats.tsv
+
+# 20261221 - add tsnr masks
+for tsnrmask in mk_tsnr_group_mask/tsnr/rac{1,2}_thres-3_coverage95bin.nii.gz; do
+  out=../stats/atlas-"$(basename "$tsnrmask")".tsv
+  test -s "$out" && continue
+  xargs_roistats "$tsnrmask" > "$out"
+done
 
 echo "# json info $(date)"
 echo -e 'filename\tvolume_norm_3dROIstats\ttime_norm_3dcalc\tnvox\t.concat_nvol\tnvolx_nocen\texpr' > ../stats/run_info.tsv
