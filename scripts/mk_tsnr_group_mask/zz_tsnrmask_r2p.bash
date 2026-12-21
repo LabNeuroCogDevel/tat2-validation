@@ -24,10 +24,19 @@ mapfile -t R2S < <(perl -lne '
 # TO:
 #    /eru/archive/luna/Phillips/mMR_PETDA/subjs/10195_20160317/r2prime/r2primeMap_MNI152_T1_2009c_al.nii.gz
 
-for run in rac1 rac2; do
+# 20261216 - why restrict to datatable? (was QC'ed?)
+R2P=(/eru/archive/luna/Phillips/mMR_PETDA/subjs/1*_2*/r2prime/r2primeMap_MNI152_T1_2009c_al.nii.gz)
+R2S=(/eru/archive/luna/Phillips/mMR_PETDA/subjs/1*_2*/r2prime/r2sMap_MNI152_T1_2009c_al.nii.gz)
+nFiles=$((${#R2S[@]} + ${#R2S[@]}))
+for run in rac1 rac2 VentCCCaudPutPalAcc vent3; do
    # tSNR based reference region
    # where 95% of sample has tsrn > 3 (with holes filled)
-   ref_file=tsnr/${run}_thres-3_coverage95bin.nii.gz 
+   case $run in
+        *CC*)  ref_file="../../atlases/atlas-VentCCCaudPutPalAcc_res-r2p.nii.gz";;
+       vent3)  ref_file="../../atlases/ref/ventricles3_res-func.nii.gz";;
+           *)  ref_file="tsnr/${run}_thres-3_coverage95bin.nii.gz";;
+   esac
+
    ! test -r $ref_file &&
       echo "ERROR: no mask/ROI file like $ref_file. see 01_mask_and_get_coverage.bash" &&
       continue
@@ -37,30 +46,26 @@ for run in rac1 rac2; do
    #   3dinfo -same_all_grid tsnr/rac1_thres-3_coverage95bin_res-r2*
    #   1       1       1       1       1
    #   1       1       1       1       1
-   for r_ver in R2P R2S; do
-      declare -n rfiles="$r_ver" # array of files either R2P or R2S
-      name=${r_ver,,} #for naming things, use lowercase version
-      # r2p/r2s on a different grid than bold (tsnr masks)
-      # tsnr/rac1_thres-3_coverage95bin_res-r2p.nii.gz
-      # tsnr/rac1_thres-3_coverage95bin_res-r2s.nii.gz  # only need first. both are same grid?
-      ref_res=${ref_file/.nii.gz/}_res-$name.nii.gz
-      test -r "$ref_res" ||
-        dryrun 3dresample -master "${rfiles[0]}" -inset $ref_file -prefix "$ref_res"
+   if [[ $(3dinfo -same_all_grid "${R2S[0]}" $ref_file | tr '\t' '\n'|sort -u) == "1" ]]; then
+     ref_res=${ref_file}
+   else
+     ref_res=${ref_file/.nii.gz/}_res-r2.nii.gz
+     test -r "$ref_res" ||
+         dryrun 3dresample -master "${R2S[0]}" -inset $ref_file -prefix "$ref_res"
+   fi
+   # where to save. if redo needed
+   out=tsnr/r2_mask-$(basename $ref_file .nii.gz).txt
+   # tsnr/{r2s,r2p}_rac{1,2}_thres-3_coverage95bin.txt
+   echo "# building $out from $nFiles R2S and R2P"
+   [[ $(grep -c nii.gz "$out") -eq $nFiles  ]] &&
+      echo "# have ${nFiles} in $out; skipping" && continue
 
-      # where to save. if redo needed
-      out=tsnr/${name}_$(basename $ref_file .nii.gz).txt
-      # tsnr/{r2s,r2p}_rac{1,2}_thres-3_coverage95bin.txt
-      echo "# building $out"
-      [[ $(grep -c nii.gz "$out") -eq ${#rfiles[@]} ]] &&
-         echo "# have ${#rfiles[@]} in $out; skipping" && continue
+   # get stats: row per r2p file (session)
+   dryrun time 3dROIstats \
+      -1DRformat  -mask "$ref_res" \
+      -nomeanout -nzvoxels -nzmean -nzmedian \
+      "${R2P[@]}" "${R2S[@]}" \
+      |drytee "$out"
 
-      # get stats: row per r2p file (session)
-      dryrun time 3dROIstats \
-         -1DRformat  -mask "$ref_res" \
-         -nomeanout -nzvoxels -nzmean -nzmedian \
-         "${rfiles[@]}" \
-         |drytee "$out"
-
-      echo "# out has $(wc -l < "$out"||echo 0) lines for ${#rfiles[@]} input files"
-   done
+   echo "# out has $(wc -l < "$out"||echo 0) lines for ${nFiles} input files"
 done
